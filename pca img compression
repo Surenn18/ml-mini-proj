@@ -1,0 +1,64 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from PIL import Image
+from sklearn.decomposition import PCA
+
+# Load image
+def load_image(path):
+    img = Image.open(path).convert('RGB')  # convert to RGB
+    img = np.array(img)
+    return img
+
+# Apply PCA compression
+def compress_image(img, n_components):
+    compressed_channels = []
+    
+    # Apply PCA separately to each color channel
+    for i in range(3):  # R, G, B
+        channel = img[:, :, i]
+        
+        pca = PCA(n_components=n_components)
+        transformed = pca.fit_transform(channel)
+        reconstructed = pca.inverse_transform(transformed)
+        
+        compressed_channels.append(reconstructed)
+    
+    compressed_img = np.stack(compressed_channels, axis=2)
+    compressed_img = np.clip(compressed_img, 0, 255)
+    
+    return compressed_img.astype(np.uint8)
+
+# Display images
+def show_images(original, compressed):
+    plt.figure(figsize=(10, 5))
+    
+    plt.subplot(1, 2, 1)
+    plt.title("Original Image")
+    plt.imshow(original)
+    plt.axis('off')
+    
+    plt.subplot(1, 2, 2)
+    plt.title("Compressed Image (PCA)")
+    plt.imshow(compressed)
+    plt.axis('off')
+    
+    plt.show()
+
+# Save compressed image
+def save_image(img, path):
+    Image.fromarray(img).save(path)
+
+# Main
+if __name__ == "__main__":
+    image_path = "input.jpg"   # 🔁 Replace with your image file
+    output_path = "compressed.jpg"
+    
+    n_components = 50  # 🔁 Adjust compression level (lower = more compression)
+    
+    original_img = load_image(image_path)
+    compressed_img = compress_image(original_img, n_components)
+    
+    show_images(original_img, compressed_img)
+    save_image(compressed_img, output_path)
+    
+    print("Compression complete! Saved as:", output_path)
